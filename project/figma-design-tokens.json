@@ -1,0 +1,58 @@
+{
+  "colors": {
+    "surface": "#121315",
+    "surfaceContainer": "#1f2022",
+    "surfaceContainerHigh": "#292a2c",
+    "onSurface": "#e3e2e4",
+    "onSurfaceVariant": "#c3c6ce",
+    "outline": "#8d9198",
+    "primary": "#b0c9ea",
+    "secondary": "#dac49c",
+    "tertiary": "#84dd15",
+    "error": "#ffb4ab"
+  },
+  "typography": {
+    "h1": {
+      "fontFamily": "Space Grotesk",
+      "fontSize": 48,
+      "fontWeight": 700,
+      "lineHeight": 1.1,
+      "letterSpacing": 0.05
+    },
+    "h2": {
+      "fontFamily": "Space Grotesk",
+      "fontSize": 32,
+      "fontWeight": 600,
+      "lineHeight": 1.2,
+      "letterSpacing": 0.03
+    },
+    "bodyMd": {
+      "fontFamily": "Manrope",
+      "fontSize": 16,
+      "fontWeight": 400,
+      "lineHeight": 1.5,
+      "letterSpacing": 0
+    },
+    "labelCaps": {
+      "fontFamily": "Space Grotesk",
+      "fontSize": 12,
+      "fontWeight": 700,
+      "lineHeight": 1,
+      "letterSpacing": 0.15
+    }
+  },
+  "spacing": {
+    "base": 8,
+    "xs": 4,
+    "sm": 12,
+    "md": 24,
+    "lg": 48,
+    "xl": 64,
+    "panelGap": 2
+  },
+  "boxPalette": [
+    "#B0C9EA",
+    "#DAC49C",
+    "#84DD15"
+  ]
+}

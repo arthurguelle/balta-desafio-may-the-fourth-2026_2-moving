@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Moving.Ai/Moving.Ai.csproj" />
+  <Project Path="Moving.Api/Moving.Api.csproj" />
+  <Project Path="Moving.Application/Moving.Application.csproj" />
+  <Project Path="Moving.Core/Moving.Core.csproj" />
+  <Project Path="Moving.Infra/Moving.Infra.csproj" />
+</Solution>

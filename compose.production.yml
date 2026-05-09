@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-movingdb}
+      POSTGRES_USER: ${POSTGRES_USER:-moving}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-moving123}
+    volumes:
+      - moving_postgres_data:/var/lib/postgresql/data
+      - ./database/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Moving.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-movingdb};Username=${POSTGRES_USER:-moving};Password=${POSTGRES_PASSWORD:-moving123}
+      LmStudio__BaseUrl: ${LMSTUDIO__BASEURL:-http://host.docker.internal:1234/v1}
+      LmStudio__Model: ${LMSTUDIO__MODEL:-local-model}
+      LmStudio__ApiKey: ${LMSTUDIO__APIKEY:-lm-studio}
+      Rag__EmbeddingDimensions: ${RAG__EMBEDDINGDIMENSIONS:-384}
+      Rag__TopK: ${RAG__TOPK:-5}
+      Rag__MinScore: ${RAG__MINSCORE:-0.2}
+      API_HTTP_PORT: 8080
+      API_HTTPS_PORT: 8443
+    depends_on:
+      - postgres
+    ports:
+      - "5080:8080"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Moving.Frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8088:80"
+
+volumes:
+  moving_postgres_data:

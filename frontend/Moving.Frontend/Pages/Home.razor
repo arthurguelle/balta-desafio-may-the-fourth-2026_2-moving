@@ -1,0 +1,124 @@
+﻿@page "/"
+@inject InventoryApiClient ApiClient
+
+<PageTitle>Moving Control Deck</PageTitle>
+
+<div class="dashboard">
+	<header class="hero">
+		<p class="eyebrow">MISSION PANEL</p>
+		<h1>Controle de Caixas da Mudanca</h1>
+		<p class="subtitle">Descreva itens, registre em caixas numeradas e pergunte em linguagem natural onde cada objeto foi guardado.</p>
+	</header>
+
+	<section class="panel-grid">
+		<article class="panel panel-left">
+			<h2>Cadastrar item</h2>
+			<div class="form-row">
+				<label>Nome</label>
+				<input @bind="newItemName" placeholder="Ex: Carregador do notebook" />
+			</div>
+			<div class="form-row">
+				<label>Descricao</label>
+				<input @bind="newItemDescription" placeholder="Ex: carregador USB-C cinza" />
+			</div>
+			<div class="form-row">
+				<label>Caixa</label>
+				<input type="number" min="1" max="24" @bind="newItemBoxNumber" />
+			</div>
+			<button class="btn-primary" @onclick="AddItemAsync">Salvar item</button>
+		</article>
+
+		<article class="panel panel-right">
+			<h2>Consulta natural</h2>
+			<div class="form-row">
+				<label>Pergunta</label>
+				<input @bind="question" placeholder="Em qual caixa esta o carregador do notebook?" />
+			</div>
+			<button class="btn-ghost" @onclick="AskAsync">Perguntar</button>
+			@if (!string.IsNullOrWhiteSpace(queryMessage))
+			{
+				<p class="query-result">@queryMessage</p>
+			}
+		</article>
+	</section>
+
+	<section class="shelf-wrapper">
+		<h2>Prateleira de caixas</h2>
+		<div class="shelf-grid">
+			@foreach (var box in boxes)
+			{
+				var activeClass = highlightedBoxNumber == box.Number ? "box-card active" : "box-card";
+				<div class="@activeClass" style="--box-color:@box.ColorHex">
+					<span class="box-number">@box.Number</span>
+					<span class="box-label">@box.Label</span>
+				</div>
+			}
+		</div>
+	</section>
+
+	<section class="items-panel">
+		<h2>Ultimos itens</h2>
+		<ul>
+			@foreach (var item in items.Take(8))
+			{
+				<li>
+					<strong>@item.Name</strong>
+					<span>caixa @item.BoxNumber</span>
+				</li>
+			}
+		</ul>
+	</section>
+</div>
+
+@code {
+	private List<StorageBoxDto> boxes = [];
+	private List<StoredItemDto> items = [];
+
+	private string newItemName = string.Empty;
+	private string newItemDescription = string.Empty;
+	private int newItemBoxNumber = 1;
+	private string question = string.Empty;
+	private string queryMessage = string.Empty;
+	private int? highlightedBoxNumber;
+
+	protected override async Task OnInitializedAsync()
+	{
+		await RefreshAsync();
+	}
+
+	private async Task AddItemAsync()
+	{
+		if (string.IsNullOrWhiteSpace(newItemName))
+		{
+			queryMessage = "Informe o nome do item antes de salvar.";
+			return;
+		}
+
+		var saved = await ApiClient.AddItemAsync(new AddItemRequest(newItemName, newItemDescription, newItemBoxNumber));
+		if (saved is null)
+		{
+			queryMessage = "Nao foi possivel salvar o item.";
+			return;
+		}
+
+		highlightedBoxNumber = saved.BoxNumber;
+		queryMessage = $"Item salvo na caixa {saved.BoxNumber}.";
+
+		newItemName = string.Empty;
+		newItemDescription = string.Empty;
+		await RefreshAsync();
+	}
+
+	private async Task AskAsync()
+	{
+		var response = await ApiClient.AskLocationAsync(question);
+		queryMessage = response.Message;
+		highlightedBoxNumber = response.BoxNumber;
+	}
+
+	private async Task RefreshAsync()
+	{
+		boxes = (await ApiClient.GetBoxesAsync()).ToList();
+		items = (await ApiClient.GetItemsAsync()).ToList();
+	}
+}

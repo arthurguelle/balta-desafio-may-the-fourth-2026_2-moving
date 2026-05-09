@@ -1,0 +1,30 @@
+# Ignore heavy and generated artifacts for AI agents
+.git/
+.vs/
+.idea/
+node_modules/
+bin/
+obj/
+out/
+publish/
+dist/
+coverage/
+TestResults/
+*.log
+*.trx
+*.nupkg
+
+# Local env/secrets
+.env
+.env.*
+secrets/
+*.pfx
+*.snk
+
+# Large docs/media artifacts
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.gif
+**/*.webp
+**/*.mp4

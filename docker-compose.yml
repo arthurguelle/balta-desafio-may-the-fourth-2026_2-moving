@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: moving-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-movingdb}
+      POSTGRES_USER: ${POSTGRES_USER:-moving}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-moving123}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - moving_postgres_data:/var/lib/postgresql/data
+      - ./database/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+
+volumes:
+  moving_postgres_data:
