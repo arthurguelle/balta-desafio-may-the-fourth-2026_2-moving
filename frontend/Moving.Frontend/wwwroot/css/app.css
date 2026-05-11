@@ -134,6 +134,12 @@ button {
     padding: 18px;
 }
 
+.shelf-scroll {
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
 .shelf-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));

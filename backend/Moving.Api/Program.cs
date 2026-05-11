@@ -12,12 +12,33 @@ builder.WebHost.UseUrls($"http://0.0.0.0:{httpPort}", $"https://0.0.0.0:{httpsPo
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddCors(options =>
+{
+	options.AddPolicy("FrontendDev", policy =>
+	{
+		policy
+			.SetIsOriginAllowed(origin =>
+			{
+				if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+				{
+					return false;
+				}
+
+				return uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+					|| uri.Host.Equals("127.0.0.1");
+			})
+			.AllowAnyHeader()
+			.AllowAnyMethod();
+	});
+});
 
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddInfra(builder.Configuration);
 builder.Services.AddAi(builder.Configuration);
 
 var app = builder.Build();
+
+app.UseCors("FrontendDev");
 
 if (app.Environment.IsDevelopment())
 {

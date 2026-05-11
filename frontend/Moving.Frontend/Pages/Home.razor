@@ -1,5 +1,6 @@
 ﻿@page "/"
 @inject InventoryApiClient ApiClient
+@inject IJSRuntime JsRuntime
 
 <PageTitle>Moving Control Deck</PageTitle>
 
@@ -44,7 +45,8 @@
 
 	<section class="shelf-wrapper">
 		<h2>Prateleira de caixas</h2>
-		<div class="shelf-grid">
+		<div class="shelf-scroll">
+			<div class="shelf-grid">
 			@foreach (var box in boxes)
 			{
 				var activeClass = highlightedBoxNumber == box.Number ? "box-card active" : "box-card";
@@ -53,6 +55,7 @@
 					<span class="box-label">@box.Label</span>
 				</div>
 			}
+			</div>
 		</div>
 	</section>
 
@@ -83,7 +86,14 @@
 
 	protected override async Task OnInitializedAsync()
 	{
-		await RefreshAsync();
+		try
+		{
+			await RefreshAsync();
+		}
+		catch
+		{
+			queryMessage = "Nao foi possivel carregar os dados iniciais agora. Tente recarregar em instantes.";
+		}
 	}
 
 	private async Task AddItemAsync()
@@ -94,15 +104,40 @@
 			return;
 		}
 
-		var saved = await ApiClient.AddItemAsync(new AddItemRequest(newItemName, newItemDescription, newItemBoxNumber));
-		if (saved is null)
+		if (!boxes.Any(b => b.Number == newItemBoxNumber))
 		{
-			queryMessage = "Nao foi possivel salvar o item.";
+			queryMessage = $"A caixa {newItemBoxNumber} nao existe. Escolha uma caixa valida da prateleira.";
 			return;
 		}
 
+		var existingItemInBox = items.FirstOrDefault(i => i.BoxNumber == newItemBoxNumber);
+		var replaceExisting = false;
+		if (existingItemInBox is not null)
+		{
+			replaceExisting = await JsRuntime.InvokeAsync<bool>(
+				"confirm",
+				$"A caixa {newItemBoxNumber} ja contem '{existingItemInBox.Name}'. Deseja substituir pelo novo item?");
+
+			if (!replaceExisting)
+			{
+				queryMessage = "Operacao cancelada. Nenhum item foi modificado.";
+				return;
+			}
+		}
+
+		var saveResult = await ApiClient.AddItemAsync(new AddItemRequest(newItemName, newItemDescription, newItemBoxNumber, replaceExisting));
+		if (!saveResult.Success || saveResult.Data is null)
+		{
+			queryMessage = saveResult.Error ?? "Nao foi possivel salvar o item.";
+			return;
+		}
+
+		var saved = saveResult.Data;
+
 		highlightedBoxNumber = saved.BoxNumber;
-		queryMessage = $"Item salvo na caixa {saved.BoxNumber}.";
+		queryMessage = replaceExisting
+			? $"Item da caixa {saved.BoxNumber} foi atualizado com sucesso."
+			: $"Item salvo na caixa {saved.BoxNumber}.";
 
 		newItemName = string.Empty;
 		newItemDescription = string.Empty;
@@ -118,7 +153,11 @@
 
 	private async Task RefreshAsync()
 	{
-		boxes = (await ApiClient.GetBoxesAsync()).ToList();
-		items = (await ApiClient.GetItemsAsync()).ToList();
+		var boxesTask = ApiClient.GetBoxesAsync();
+		var itemsTask = ApiClient.GetItemsAsync();
+		await Task.WhenAll(boxesTask, itemsTask);
+
+		boxes = boxesTask.Result.ToList();
+		items = itemsTask.Result.ToList();
 	}
 }

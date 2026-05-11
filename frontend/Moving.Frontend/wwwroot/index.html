@@ -6,11 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Moving.Frontend</title>
     <base href="/" />
-    <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link href="Moving.Frontend.styles.css" rel="stylesheet" />
     <script type="importmap"></script>
 </head>
 
@@ -28,7 +26,36 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script>
+        (function () {
+            var retryKey = "moving_blazor_asset_retry";
+
+            window.addEventListener("error", function (event) {
+                var message = String((event && event.message) || "");
+                var targetSrc = event && event.target && event.target.src ? String(event.target.src) : "";
+                var isAssetFailure =
+                    message.indexOf("mono_download_assets") >= 0 ||
+                    targetSrc.indexOf("/_framework/") >= 0;
+
+                if (!isAssetFailure) {
+                    return;
+                }
+
+                if (sessionStorage.getItem(retryKey) === "1") {
+                    return;
+                }
+
+                sessionStorage.setItem(retryKey, "1");
+                var separator = window.location.search ? "&" : "?";
+                window.location.replace(window.location.pathname + window.location.search + separator + "cache_bust=" + Date.now());
+            }, true);
+
+            window.addEventListener("load", function () {
+                sessionStorage.removeItem(retryKey);
+            });
+        })();
+    </script>
+    <script src="_framework/blazor.webassembly.js"></script>
 </body>
 
 </html>

@@ -29,9 +29,21 @@ public sealed class InventoryService(
             throw new ArgumentException("A caixa deve ser maior que zero.");
         }
 
+        var boxExists = await inventoryRepository.BoxExistsAsync(request.BoxNumber, cancellationToken);
+        if (!boxExists)
+        {
+            throw new ArgumentException($"A caixa {request.BoxNumber} nao existe.");
+        }
+
+        var existingItem = await inventoryRepository.GetLatestItemByBoxAsync(request.BoxNumber, cancellationToken);
+        if (existingItem is not null && !request.ReplaceExistingInBox)
+        {
+            throw new ArgumentException($"A caixa {request.BoxNumber} ja possui o item '{existingItem.Name}'. Confirme a substituicao para modificar o item da caixa.");
+        }
+
         var item = new StoredItem
         {
-            Id = Guid.NewGuid(),
+            Id = existingItem?.Id ?? Guid.NewGuid(),
             Name = request.Name.Trim(),
             Description = request.Description.Trim(),
             BoxNumber = request.BoxNumber,
@@ -40,6 +52,11 @@ public sealed class InventoryService(
 
         var embeddingText = $"item: {item.Name}; descricao: {item.Description}; caixa: {item.BoxNumber}";
         var embedding = await embeddingService.GenerateEmbeddingAsync(embeddingText, _ragOptions.EmbeddingDimensions, cancellationToken);
+
+        if (existingItem is not null)
+        {
+            return await inventoryRepository.UpdateItemAsync(item, embedding, cancellationToken);
+        }
 
         return await inventoryRepository.AddItemAsync(item, embedding, cancellationToken);
     }
